@@ -47,6 +47,8 @@ namespace APSIM.POStats.Portal.Pages
         {
             if (pullRequestNumber == 0)
             {
+                PullRequest = new PullRequestDetails();
+                PullRequest.Id = 0;
                 PullRequestIds = new List<(int,string)>();
                 foreach(PullRequestDetails pr in statsDb.PullRequests.OrderBy(x => x.DateRun).Take(20))
                 {
