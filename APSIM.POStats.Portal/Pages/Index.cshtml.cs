@@ -33,6 +33,9 @@ namespace APSIM.POStats.Portal.Pages
         /// <summary>The pull request being analysed.</summary>
         public PullRequestDetails PullRequest { get; private set; }
 
+        /// <summary>The pull request being analysed.</summary>
+        public List<(int,string)> PullRequestIds { get; private set; }
+
         /// <summary>The Url for the web site.</summary>
         public string BaseUrl { get { return $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host}"; } }
 
@@ -42,11 +45,24 @@ namespace APSIM.POStats.Portal.Pages
         /// <param name="pullRequestNumber">The pull request to work with.</param>
         public void OnGet(int pullRequestNumber)
         {
-            PullRequest = statsDb.PullRequests.FirstOrDefault(pr => pr.PullRequest == pullRequestNumber);
-            if (PullRequest == null)
-                throw new Exception($"Cannot find pull request #{pullRequestNumber} in stats database");
+            if (pullRequestNumber == 0)
+            {
+                PullRequestIds = new List<(int,string)>();
+                foreach(PullRequestDetails pr in statsDb.PullRequests.OrderBy(x => x.DateRun).Take(20))
+                {
+                    int id = pr.Id;
+                    string lastRun = pr.DateRun.ToShortDateString();
+                    PullRequestIds.Add((id, lastRun));
+                }
+            }
+            else
+            {
+                PullRequest = statsDb.PullRequests.FirstOrDefault(pr => pr.PullRequest == pullRequestNumber);
+                if (PullRequest == null)
+                    throw new Exception($"Cannot find pull request #{pullRequestNumber} in stats database");
 
-            VariableComparison.Status status = PullRequestFunctions.GetStatus(PullRequest);
+                VariableComparison.Status status = PullRequestFunctions.GetStatus(PullRequest);
+            }
         }
 
         public void OnPost()
