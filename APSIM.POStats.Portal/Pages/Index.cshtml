@@ -29,14 +29,19 @@
 @if (@Model.PullRequest.Id == 0)
 {
     <div class="text-left">
+        <h1 class="display-4">Pull Requests</h1>
         <table class="stats-table">
-        @foreach ((int,string) pr in Model.PullRequestIds)
-        {
+            <tr>
+                <td class="stats-cell">Pull Request</td>
+                <td class="stats-cell">Last Run</td>              
+            </tr>
+            @foreach ((int,string) pr in Model.PullRequestIds)
+            {
             <tr>
                 <td class="stats-cell"><a asp-page="" asp-route-pullRequestNumber="@pr.Item1">@Html.Raw(pr.Item1)</a></td>
                 <td class="stats-cell"><a asp-page="" asp-route-pullRequestNumber="@pr.Item1">@Html.Raw(pr.Item2)</a></td>              
             </tr>
-        }
+            }
         </table>
     </div>
 }

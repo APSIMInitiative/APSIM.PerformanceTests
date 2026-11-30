@@ -50,10 +50,10 @@ namespace APSIM.POStats.Portal.Pages
                 PullRequest = new PullRequestDetails();
                 PullRequest.Id = 0;
                 PullRequestIds = new List<(int,string)>();
-                foreach(PullRequestDetails pr in statsDb.PullRequests.OrderBy(x => x.DateRun).Take(20))
+                foreach(PullRequestDetails pr in statsDb.PullRequests.OrderByDescending(x => x.DateRun).Take(20))
                 {
-                    int id = pr.Id;
-                    string lastRun = pr.DateRun.ToShortDateString();
+                    int id = pr.PullRequest;
+                    string lastRun = pr.DateRun.ToString("yyyy-MM-dd HH:mm:ss") + " UTC";
                     PullRequestIds.Add((id, lastRun));
                 }
             }
