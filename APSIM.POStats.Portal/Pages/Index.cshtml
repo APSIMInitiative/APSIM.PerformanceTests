@@ -1,9 +1,10 @@
-﻿@page "{pullRequestNumber:int=7867}"
+﻿@page "{pullRequestNumber:int=0}"
 @model IndexModel
 @{
     ViewData["Title"] = "Home";
     ViewData["ID"] = @Model.PullRequest.Id;
 }
+@using System.Data.Common
 @using APSIM.POStats.Shared;
 @using APSIM.POStats.Shared.Comparison;
 
@@ -26,386 +27,403 @@
     }
 </script>
 
-<div class="text-left">
-    <h1 class="display-4">Predicted / Observed Stats</h1>
-    <div>
-        <div>
-            <label for="PullRequestNumber">Pull Request:</label>
-            <input name="PullRequestNumber" value="@Model.PullRequest.PullRequest" readonly />
-        </div>
-        <div>
-            <label for="Commit Number">Commit:</label>
-            <input name="CommitNumber" value="@Model.PullRequest.Commit" readonly />
-        </div>
-        <div>
-            <label for="Author">Author:</label>
-            <input name="Author" value="@Model.PullRequest.Author" readonly />
-        </div>
-        <div>
-            <label for="DateCreated">Date created:</label>
-            <input name="DateCreated" value="@Model.PullRequest.DateRun" readonly />
-        </div>
-        <div>
-            <label for="AcceptedPullRequestNumber">Accepted pull request number:</label>
-            <input name="AcceptedPullRequestNumber" value="@Model.PullRequest.AcceptedPullRequest?.PullRequest" readonly />
-        </div>
-        <div>
-            <label for="ReturnCount">Return Count:</label>
-            <input name="ReturnCount" value="@Model.PullRequest.Status.Count" readonly />
-            <label for="TotalCount"> of </label>
-            <input name="TotalCount" value="@Model.PullRequest.CountTotal" readonly />
-        </div>
-        <div>
-            <label for="Status">Status: </label>
-            @if (PullRequestFunctions.HasExceptionInLogs(@Model.PullRequest))
-            {
-                <label style="color:red;font-weight:bold">Exception Thrown</label>
-            }
-            else if (@Model.PullRequest.Status.Count != @Model.PullRequest.CountTotal)
-            {
-                <label style="color:orange;font-weight:bold">Running</label>
-            }
-            else if (@Model.PullRequest.AcceptedPullRequest == null)
-            {
-                <label style="color:purple;font-weight:bold">Calculating Stats</label>
-            }
-            else if (PullRequestFunctions.GetStatus(@Model.PullRequest) != VariableComparison.Status.Same)
-            {
-                <label style="color:red;font-weight:bold">Completed with Stats Changes</label>
-            }
-            else
-            {
-                <label style="color:green;font-weight:bold">Completed</label>
-            }
-        </div>
-        <table>
+@if (@Model.PullRequest == null)
+{
+    <div class="text-left">
+        <table class="stats-table">
+        @foreach ((int,string) pr in Model.PullRequestIds)
+        {
             <tr>
-                <td colspan="4">General performance ratings for recommended statistics.</td>
+                <td class="stats-cell"><a asp-page="" asp-route-pullRequestNumber="@pr.Item1">@Html.Raw(pr.Item1)</a></td>
+                <td class="stats-cell"><a asp-page="" asp-route-pullRequestNumber="@pr.Item1">@Html.Raw(pr.Item2)</a></td>              
             </tr>
-            <tr class="ratings-table-heading">
-                <td class="ratings-table-column">&nbsp;</td>
-                <td class="ratings-table-column">Rating</td>
-                <td class="ratings-table-column">RSR</td>
-                <td class="ratings-table-column">NSE</td>
-            </tr>
-            <tr class="ratings-table-row">
-                <td class="ratings-table-column">***</td>
-                <td class="ratings-table-column">Very Good</td>
-                <td class="ratings-table-column">0.00 ≤ RSR ≤ 0.50</td>
-                <td class="ratings-table-column">0.75 < NSE ≤ 1.00</td>
-            </tr>
-            <tr class="ratings-table-row">
-                <td class="ratings-table-column">**</td>
-                <td class="ratings-table-column">Good</td>
-                <td class="ratings-table-column">0.50 < RSR ≤ 0.60</td>
-                <td class="ratings-table-column">0.65 < NSE ≤ 0.75</td>
-            </tr>
-            <tr class="ratings-table-row">
-                <td class="ratings-table-column">*</td>
-                <td class="ratings-table-column">Satisfactory</td>
-                <td class="ratings-table-column">0.60 < RSR ≤ 0.70</td>
-                <td class="ratings-table-column">0.50 < NSE ≤ 0.65</td>
-            </tr>
-            <tr class="ratings-table-bottomrow">
-                <td class="ratings-table-column">&nbsp;</td>
-                <td class="ratings-table-column">Unsatisfactory</td>
-                <td class="ratings-table-column">RSR > 0.70</td>
-                <td class="ratings-table-column">NSE ≤ 0.50</td>
-            </tr>
+        }
         </table>
-        <strong>Changes are only considered significant if they differ from the accepted stat by more than 1%.</strong>
-        <br />
-        <br />
     </div>
-    <div class="tab-container">
-        <!-- Tab Navigation Links -->
-        <div class="tab-menu" role="tablist">
-            <button class="tab-button active" onclick="switchTab(event, 'tab-1')">Changed Stats</button>
-            <button class="tab-button" onclick="switchTab(event, 'tab-2')">All Stats</button>
-            <button class="tab-button" onclick="switchTab(event, 'tab-3')">Comparisions</button>
-            <button class="tab-button" onclick="switchTab(event, 'tab-4')">Output</button>
+}
+else
+{
+    <div class="text-left">
+        <h1 class="display-4">Predicted / Observed Stats</h1>
+        <div>
+            <div>
+                <label for="PullRequestNumber">Pull Request:</label>
+                <input name="PullRequestNumber" value="@Model.PullRequest.PullRequest" readonly />
+            </div>
+            <div>
+                <label for="Commit Number">Commit:</label>
+                <input name="CommitNumber" value="@Model.PullRequest.Commit" readonly />
+            </div>
+            <div>
+                <label for="Author">Author:</label>
+                <input name="Author" value="@Model.PullRequest.Author" readonly />
+            </div>
+            <div>
+                <label for="DateCreated">Date created:</label>
+                <input name="DateCreated" value="@Model.PullRequest.DateRun" readonly />
+            </div>
+            <div>
+                <label for="AcceptedPullRequestNumber">Accepted pull request number:</label>
+                <input name="AcceptedPullRequestNumber" value="@Model.PullRequest.AcceptedPullRequest?.PullRequest" readonly />
+            </div>
+            <div>
+                <label for="ReturnCount">Return Count:</label>
+                <input name="ReturnCount" value="@Model.PullRequest.Status.Count" readonly />
+                <label for="TotalCount"> of </label>
+                <input name="TotalCount" value="@Model.PullRequest.CountTotal" readonly />
+            </div>
+            <div>
+                <label for="Status">Status: </label>
+                @if (PullRequestFunctions.HasExceptionInLogs(@Model.PullRequest))
+                {
+                    <label style="color:red;font-weight:bold">Exception Thrown</label>
+                }
+                else if (@Model.PullRequest.Status.Count != @Model.PullRequest.CountTotal)
+                {
+                    <label style="color:orange;font-weight:bold">Running</label>
+                }
+                else if (@Model.PullRequest.AcceptedPullRequest == null)
+                {
+                    <label style="color:purple;font-weight:bold">Calculating Stats</label>
+                }
+                else if (PullRequestFunctions.GetStatus(@Model.PullRequest) != VariableComparison.Status.Same)
+                {
+                    <label style="color:red;font-weight:bold">Completed with Stats Changes</label>
+                }
+                else
+                {
+                    <label style="color:green;font-weight:bold">Completed</label>
+                }
+            </div>
+            <table>
+                <tr>
+                    <td colspan="4">General performance ratings for recommended statistics.</td>
+                </tr>
+                <tr class="ratings-table-heading">
+                    <td class="ratings-table-column">&nbsp;</td>
+                    <td class="ratings-table-column">Rating</td>
+                    <td class="ratings-table-column">RSR</td>
+                    <td class="ratings-table-column">NSE</td>
+                </tr>
+                <tr class="ratings-table-row">
+                    <td class="ratings-table-column">***</td>
+                    <td class="ratings-table-column">Very Good</td>
+                    <td class="ratings-table-column">0.00 ≤ RSR ≤ 0.50</td>
+                    <td class="ratings-table-column">0.75 ≤ NSE ≤ 1.00</td>
+                </tr>
+                <tr class="ratings-table-row">
+                    <td class="ratings-table-column">**</td>
+                    <td class="ratings-table-column">Good</td>
+                    <td class="ratings-table-column">0.50 ≤ RSR ≤ 0.60</td>
+                    <td class="ratings-table-column">0.65 ≤ NSE ≤ 0.75</td>
+                </tr>
+                <tr class="ratings-table-row">
+                    <td class="ratings-table-column">*</td>
+                    <td class="ratings-table-column">Satisfactory</td>
+                    <td class="ratings-table-column">0.60 ≤ RSR ≤ 0.70</td>
+                    <td class="ratings-table-column">0.50 ≤ NSE ≤ 0.65</td>
+                </tr>
+                <tr class="ratings-table-bottomrow">
+                    <td class="ratings-table-column">&nbsp;</td>
+                    <td class="ratings-table-column">Unsatisfactory</td>
+                    <td class="ratings-table-column">RSR > 0.70</td>
+                    <td class="ratings-table-column">NSE ≤ 0.50</td>
+                </tr>
+            </table>
+            <strong>Changes are only considered significant if they differ from the accepted stat by more than 1%.</strong>
+            <br />
+            <br />
         </div>
+        <div class="tab-container">
+            <!-- Tab Navigation Links -->
+            <div class="tab-menu" role="tablist">
+                <button class="tab-button active" onclick="switchTab(event, 'tab-1')">Changed Stats</button>
+                <button class="tab-button" onclick="switchTab(event, 'tab-2')">All Stats</button>
+                <button class="tab-button" onclick="switchTab(event, 'tab-3')">Comparisions</button>
+                <button class="tab-button" onclick="switchTab(event, 'tab-4')">Output</button>
+            </div>
 
-        <!-- Tab Content Panels -->
-        <div id="tab-1" class="tab-panel active">
-            @if (@Model.PullRequest.AcceptedPullRequest != null)
-            {
-                <table class="stats-table">
-                    @{
-                        List<ApsimFileComparison> files = PullRequestFunctions.GetFileStats(Model.PullRequest);
-                        PullRequestFunctions.RemoveSame(files);
-                    }
-                    @foreach (ApsimFileComparison file in files)
-                    {
-                        @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, "", ""))
+            <!-- Tab Content Panels -->
+            <div id="tab-1" class="tab-panel active">
+                @if (@Model.PullRequest.AcceptedPullRequest != null)
+                {
+                    <table class="stats-table">
+                        @{
+                            List<ApsimFileComparison> files = PullRequestFunctions.GetFileStats(Model.PullRequest);
+                            PullRequestFunctions.RemoveSame(files);
+                        }
+                        @foreach (ApsimFileComparison file in files)
                         {
-                            <tr></tr>
-                            <tr>
-                                <td class="stats-table-heading-1"><b>@Html.Raw(IndexModel.EmitFileName(file))</b></td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-                                
-                            </tr>
-                            @foreach (var table in file.Tables)
+                            @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, "", ""))
                             {
-                                @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, ""))
+                                <tr></tr>
+                                <tr>
+                                    <td class="stats-table-heading-1"><b>@Html.Raw(IndexModel.EmitFileName(file))</b></td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+                                    
+                                </tr>
+                                @foreach (var table in file.Tables)
                                 {
-                                    <tr>
-                                        <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
-                                        
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">n</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">RMSE</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">NSE</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">RSR</td>
-                                        <td class="stats-heading">&nbsp;</td>
-                                    </tr>
-
-                                    @foreach (var variable in table.VariableComparisons)
+                                    @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, ""))
                                     {
-                                        @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, variable.Name))
+                                        <tr>
+                                            <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
+                                            
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">n</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">RMSE</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">NSE</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">RSR</td>
+                                            <td class="stats-heading">&nbsp;</td>
+                                        </tr>
+
+                                        @foreach (var variable in table.VariableComparisons)
                                         {
-                                            <tr>
-                                                <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;<a asp-page="/Chart" asp-route-id="@variable.Id">@Html.Raw(IndexModel.EmitVariableName(@variable))</a></td>
+                                            @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, variable.Name))
+                                            {
+                                                <tr>
+                                                    <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;<a asp-page="/Chart" asp-route-id="@variable.Id">@Html.Raw(IndexModel.EmitVariableName(@variable))</a></td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
-                                            </tr>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
+                                                </tr>
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                </table>
-            }
-            else
-            {
-                <div>Validation in progress</div>
-            }
-        </div>
+                    </table>
+                }
+                else
+                {
+                    <div>Validation in progress</div>
+                }
+            </div>
 
-        <div id="tab-2" class="tab-panel">
-            @if (@Model.PullRequest.AcceptedPullRequest != null)
-            {
-                <table class="stats-table">
-                    @{
-                        List<ApsimFileComparison> files = PullRequestFunctions.GetFileStats(Model.PullRequest);
-                    }
-                    @foreach (var file in files)
-                    {
-                        @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, "", ""))
+            <div id="tab-2" class="tab-panel">
+                @if (@Model.PullRequest.AcceptedPullRequest != null)
+                {
+                    <table class="stats-table">
+                        @{
+                            List<ApsimFileComparison> files = PullRequestFunctions.GetFileStats(Model.PullRequest);
+                        }
+                        @foreach (var file in files)
                         {
-                            <tr></tr>
-                            <tr>
-                                <td class="stats-table-heading-1"><b>@Html.Raw(IndexModel.EmitFileName(file))</b></td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-
-                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                                <td class="stats-table-heading-1">&nbsp;</td>
-                                
-                            </tr>
-                            @foreach (var table in file.Tables)
+                            @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, "", ""))
                             {
-                                @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, ""))
+                                <tr></tr>
+                                <tr>
+                                    <td class="stats-table-heading-1"><b>@Html.Raw(IndexModel.EmitFileName(file))</b></td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+
+                                    <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                    <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                    <td class="stats-table-heading-1">&nbsp;</td>
+                                    
+                                </tr>
+                                @foreach (var table in file.Tables)
                                 {
-                                    <tr>
-                                        <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
-                                        
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">n</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">RMSE</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">NSE</td>
-                                        <td class="stats-heading">&nbsp;</td>
-
-                                        <td class="stats-heading">&nbsp;</td>
-                                        <td class="stats-heading">RSR</td>
-                                        <td class="stats-heading">&nbsp;</td>
-                                    </tr>
-
-                                    @foreach (var variable in table.VariableComparisons)
+                                    @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, ""))
                                     {
-                                        @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, variable.Name))
+                                        <tr>
+                                            <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
+                                            
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">n</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">RMSE</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">NSE</td>
+                                            <td class="stats-heading">&nbsp;</td>
+
+                                            <td class="stats-heading">&nbsp;</td>
+                                            <td class="stats-heading">RSR</td>
+                                            <td class="stats-heading">&nbsp;</td>
+                                        </tr>
+
+                                        @foreach (var variable in table.VariableComparisons)
                                         {
-                                            <tr>
-                                                <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;<a asp-page="/Chart" asp-route-id="@variable.Id">@Html.Raw(IndexModel.EmitVariableName(@variable))</a></td>
+                                            @if (IndexModel.FilterVariables(files, Model.Filter, file.Name, table.Name, variable.Name))
+                                            {
+                                                <tr>
+                                                    <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;<a asp-page="/Chart" asp-route-id="@variable.Id">@Html.Raw(IndexModel.EmitVariableName(@variable))</a></td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
 
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
-                                                <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
-                                                <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
-                                            </tr>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
+                                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
+                                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
+                                                </tr>
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
-                </table>
-            }
-            else
-            {
-                <div>Validation in progress</div>
-            }
-        </div>
+                    </table>
+                }
+                else
+                {
+                    <div>Validation in progress</div>
+                }
+            </div>
 
-        <div id="tab-3" class="tab-panel">
-            @if (@Model.PullRequest.AcceptedPullRequest != null)
-            {
-                <table class="stats-table">
-                    @foreach (ApsimFileComparison file in PullRequestFunctions.GetFileComparisons(Model.PullRequest))
-                    {
-                        <tr></tr>
-                        <tr>
-                            <td class="stats-table-heading-1"><b>@Html.Raw(file.CombinedName)</b></td>
-
-                            <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                            <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                            <td class="stats-table-heading-1">&nbsp;</td>
-
-                            <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                            <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                            <td class="stats-table-heading-1">&nbsp;</td>
-
-                            <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                            <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                            <td class="stats-table-heading-1">&nbsp;</td>
-
-                            <td class="stats-table-heading-1" style="text-align:center">Curt</td>
-                            <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
-                            <td class="stats-table-heading-1">&nbsp;</td>
-                            
-                        </tr>
-                        <tr></tr>
-                        @foreach (var table in file.Tables)
+            <div id="tab-3" class="tab-panel">
+                @if (@Model.PullRequest.AcceptedPullRequest != null)
+                {
+                    <table class="stats-table">
+                        @foreach (ApsimFileComparison file in PullRequestFunctions.GetFileComparisons(Model.PullRequest))
                         {
+                            <tr></tr>
                             <tr>
-                                <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
+                                <td class="stats-table-heading-1"><b>@Html.Raw(file.CombinedName)</b></td>
+
+                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                <td class="stats-table-heading-1">&nbsp;</td>
+
+                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                <td class="stats-table-heading-1">&nbsp;</td>
+
+                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                <td class="stats-table-heading-1">&nbsp;</td>
+
+                                <td class="stats-table-heading-1" style="text-align:center">Curt</td>
+                                <td class="stats-table-heading-1" style="text-align:center">(Acpt)</td>
+                                <td class="stats-table-heading-1">&nbsp;</td>
                                 
-                                <td class="stats-heading">&nbsp;</td>
-                                <td class="stats-heading">n</td>
-                                <td class="stats-heading">&nbsp;</td>
-
-                                <td class="stats-heading">&nbsp;</td>
-                                <td class="stats-heading">RMSE</td>
-                                <td class="stats-heading">&nbsp;</td>
-
-                                <td class="stats-heading">&nbsp;</td>
-                                <td class="stats-heading">NSE</td>
-                                <td class="stats-heading">&nbsp;</td>
-
-                                <td class="stats-heading">&nbsp;</td>
-                                <td class="stats-heading">RSR</td>
-                                <td class="stats-heading">&nbsp;</td>
                             </tr>
-
-                            @foreach (var variable in table.VariableComparisons)
+                            <tr></tr>
+                            @foreach (var table in file.Tables)
                             {
                                 <tr>
-                                    <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;@Html.Raw(IndexModel.EmitVariableName(@variable))</td>
+                                    <td class="stats-table-heading-2">&nbsp;&nbsp;<i>@Html.Raw(IndexModel.EmitTableName(@table))</i></td>
+                                    
+                                    <td class="stats-heading">&nbsp;</td>
+                                    <td class="stats-heading">n</td>
+                                    <td class="stats-heading">&nbsp;</td>
 
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
-                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
+                                    <td class="stats-heading">&nbsp;</td>
+                                    <td class="stats-heading">RMSE</td>
+                                    <td class="stats-heading">&nbsp;</td>
 
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
-                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
+                                    <td class="stats-heading">&nbsp;</td>
+                                    <td class="stats-heading">NSE</td>
+                                    <td class="stats-heading">&nbsp;</td>
 
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
-                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
-
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
-                                    <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
-                                    <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
+                                    <td class="stats-heading">&nbsp;</td>
+                                    <td class="stats-heading">RSR</td>
+                                    <td class="stats-heading">&nbsp;</td>
                                 </tr>
+
+                                @foreach (var variable in table.VariableComparisons)
+                                {
+                                    <tr>
+                                        <td class="stats-variablename">&nbsp;&nbsp;&nbsp;&nbsp;@Html.Raw(IndexModel.EmitVariableName(@variable))</td>
+
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentN, isAccepted: false))</td>
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedN, isAccepted: true))</td>
+                                        <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NStatus))</td>
+
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.CurrentRMSE, 0, 6, isAccepted: false))</td>
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(variable.AcceptedRMSE, 0, 6, isAccepted: true))</td>
+                                        <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RMSEStatus))</td>
+
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentNSE, 3, 0, isAccepted: false))</td>
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedNSE, 3, 0, isAccepted: true))</td>
+                                        <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.NSEStatus))@VariableFunctions.NSERating(variable.CurrentNSE)</td>
+
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.CurrentRSR, 3, 0, isAccepted: false))</td>
+                                        <td class="stats-cell">@Html.Raw(IndexModel.EmitNumber(@variable.AcceptedRSR, 3, 0, isAccepted: true))</td>
+                                        <td class="stats-tick">@Html.Raw(IndexModel.EmitTickCross(variable.RSRStatus))@VariableFunctions.RSRRating(variable.CurrentRSR)</td>
+                                    </tr>
+                                }
                             }
                         }
-                    }
-                </table>
-            }
-            else
-            {
-                <div>Validation in progress</div>
-            }
-        </div>
-
-        <div id="tab-4" class="tab-panel">
-            <div class="output-logs">
-                @foreach (string log in Model.PullRequest.Outputs)
-                {
-                    @foreach (string line in log.Split("\n"))
-                    {
-                        @Html.Encode(line)<br />
-                    }
+                    </table>
                 }
+                else
+                {
+                    <div>Validation in progress</div>
+                }
+            </div>
+
+            <div id="tab-4" class="tab-panel">
+                <div class="output-logs">
+                    @foreach (string log in Model.PullRequest.Outputs)
+                    {
+                        @foreach (string line in log.Split("\n"))
+                        {
+                            @Html.Encode(line)<br />
+                        }
+                    }
+                </div>
             </div>
         </div>
     </div>
-</div>
+}
